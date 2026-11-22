@@ -1,4 +1,7 @@
 {
+  "buildCommand": "echo 'landing wylaczony – takedown'",
+  "installCommand": "echo skip",
+  "outputDirectory": "takedown",
   "trailingSlash": false,
   "redirects": [
     {

@@ -16,8 +16,7 @@ on:
         description: "Bez API i bez publikacji – przykładowy artykuł, sprawdzenie planu, bramek jakości i buildu"
         type: boolean
         default: false
-  schedule:
-    - cron: "0 6 * * 1,3,5" # pon, śr, pt 06:00 UTC
+  # 2026-11-22: serwis wyłączony przez właściciela – harmonogram (pon/śr/pt 06:00 UTC) usunięty, tylko ręczne uruchomienie.
 
 concurrency:
   group: daily-blog

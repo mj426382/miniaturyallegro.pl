@@ -8,7 +8,7 @@ name: IndexNow – allgrafika.pl
 # The script never fails the run on IndexNow / network errors – they show up as warnings in the run summary.
 
 on:
-  deployment_status:
+  # 2026-11-22: landing wyłączony – bez automatycznego zgłaszania po wdrożeniach, tylko ręcznie.
   workflow_dispatch:
     inputs:
       since:

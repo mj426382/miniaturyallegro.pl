@@ -107,7 +107,12 @@ test.describe('blog bot (spec 23)', () => {
     expect(new Set(topics.map((t) => t.cluster)).size).toBe(8)
     const pillars = topics.map((t, i) => (t.type === 'pillar' ? i : -1)).filter((i) => i >= 0)
     const pillarsInPlan = plan.entries.filter((e) => e.type === 'pillar').length
-    expect(pillars.length).toBe(pillarsInPlan)
+    // Pillars the bot published after the frozen ledger date may now be skipped as covered by a live post.
+    const pillarsPublishedLater = (JSON.parse(readFileSync(resolve(scripts, 'blog-keywords-used.json'), 'utf-8')) as { date?: string; type?: string }[]).filter(
+      (e) => e.date && e.date > '2026-10-17' && e.type === 'pillar',
+    ).length
+    expect(pillars.length).toBeGreaterThanOrEqual(pillarsInPlan - pillarsPublishedLater)
+    expect(pillars.length).toBeLessThanOrEqual(pillarsInPlan)
     expect(pillars[0]).toBeLessThanOrEqual(6)
     for (let i = 1; i < pillars.length; i++) expect(pillars[i] - pillars[i - 1]).toBeLessThanOrEqual(7)
     for (const t of topics) expect([1, 3, 5], t.date).toContain(new Date(`${t.date}T12:00:00Z`).getUTCDay())
@@ -321,9 +326,11 @@ test.describe('blog bot (spec 23)', () => {
     }
   })
 
-  test('[AC-BOT-012] the workflow runs Mon/Wed/Fri, keeps every gate before publishing and always writes a summary', () => {
+  test('[AC-BOT-012] the workflow runs only manually since the shutdown, keeps every gate before publishing and always writes a summary', () => {
     const workflow = readFileSync(resolve(landing, '../.github/workflows/daily-blog.yml'), 'utf-8')
-    expect(workflow).toContain('cron: "0 6 * * 1,3,5"')
+    // 2026-11-22: the service is shut down – no schedule, manual runs only.
+    expect(workflow).not.toMatch(/^\s*schedule:/m)
+    expect(workflow).not.toContain('cron:')
     expect(readFileSync(planScript, 'utf-8')).toContain('PUBLISH_WEEKDAYS = (0, 2, 4)')
     expect(workflow).toMatch(/workflow_dispatch:\s*\n\s*inputs:\s*\n\s*dry_run:/)
     const order = ['blog_plan.py --validate', 'generate-blog-post.py', 'check_blog_duplicates.py', 'npm run lint', 'npm run format:check', 'npm run build', 'git push origin HEAD:main']

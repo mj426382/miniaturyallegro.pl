@@ -1027,8 +1027,8 @@ test.describe('[AC-SEO-036] .github/workflows/indexnow.yml', () => {
     wf = yaml.load(readFileSync(resolve(repoRoot, '.github/workflows/indexnow.yml'), 'utf-8'))
   })
 
-  test('[AC-SEO-036] triggers: deployment_status and workflow_dispatch with since + dry_run', () => {
-    expect(Object.keys(wf.on).sort()).toEqual(['deployment_status', 'workflow_dispatch'])
+  test('[AC-SEO-036] triggers: workflow_dispatch only (since the 2026-11-22 shutdown) with since + dry_run', () => {
+    expect(Object.keys(wf.on).sort()).toEqual(['workflow_dispatch'])
     const inputs = wf.on.workflow_dispatch.inputs
     expect(Object.keys(inputs).sort()).toEqual(['dry_run', 'since'])
     expect(inputs.since).toMatchObject({ type: 'string', required: false })
