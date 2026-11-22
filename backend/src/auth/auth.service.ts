@@ -1,6 +1,7 @@
 import {
   Injectable,
   UnauthorizedException,
+  ForbiddenException,
   ConflictException,
   BadRequestException,
   HttpException,
@@ -16,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { RegisterDto, LoginDto, GoogleLoginDto } from './auth.dto';
 import { canonicalEmail } from './email-canonical';
+import { ACCESS_CLOSED_MESSAGE, isAccessAllowed } from './access-allowlist';
 import { VERIFICATION_RESEND_COOLDOWN_MS, VERIFICATION_TOKEN_TTL_MS } from './email-verification';
 import { freeCreditsForNewAccounts } from '../generation/credits.service';
 import { ReferralsService } from '../referrals/referrals.service';
@@ -73,6 +75,8 @@ export class AuthService {
 
   async register(dto: RegisterDto) {
     const email = dto.email;
+    // Spec 28, AC-CLS-001: the service is closed – only allow-listed mailboxes may register.
+    if (!isAccessAllowed(email)) throw new ForbiddenException(ACCESS_CLOSED_MESSAGE);
     const emailCanonical = canonicalEmail(email);
 
     // One account per mailbox: aliases (+tag, Gmail dots, letter case) count as the same address.
@@ -123,6 +127,8 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
+    // Spec 28, AC-CLS-001: checked before the password, the same answer for existing and unknown mailboxes.
+    if (!isAccessAllowed(dto.email)) throw new ForbiddenException(ACCESS_CLOSED_MESSAGE);
     const user = await this.findByEmailOrAlias(dto.email);
 
     if (!user) {
@@ -169,6 +175,8 @@ export class AuthService {
     if (!payload?.sub || !payload.email) {
       throw new UnauthorizedException('Google nie udostępnił adresu e-mail');
     }
+    // Spec 28, AC-CLS-001: no account is created or linked for a mailbox outside the allow-list.
+    if (!isAccessAllowed(payload.email)) throw new ForbiddenException(ACCESS_CLOSED_MESSAGE);
     // Linking an existing password account to a Google identity by e-mail is only safe
     // when Google has verified that address – otherwise anyone could claim an account.
     if (!payload.email_verified) {
@@ -249,6 +257,8 @@ export class AuthService {
    * Always responds with the same message to prevent e-mail enumeration.
    */
   async forgotPassword(email: string) {
+    // Spec 28, AC-CLS-003: no reset e-mail outside the allow-list (same generic answer).
+    if (!isAccessAllowed(email)) return { message: GENERIC_RESET_MESSAGE };
     const user = await this.findByEmailOrAlias(email);
     if (!user) {
       return { message: GENERIC_RESET_MESSAGE };

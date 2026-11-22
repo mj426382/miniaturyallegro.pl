@@ -1,3 +1,4 @@
+import { ACCESS_CLOSED_MESSAGE, isAccessAllowed } from './access-allowlist';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -48,6 +49,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     ) {
       throw new UnauthorizedException('Sesja wygasła po zmianie hasła. Zaloguj się ponownie.');
     }
+    // Spec 28, AC-CLS-002: sessions of accounts outside the allow-list (also issued before the shutdown) end here.
+    if (!isAccessAllowed(user.email)) throw new UnauthorizedException(ACCESS_CLOSED_MESSAGE);
     return { userId: user.id, email: user.email, emailVerified: Boolean(user.emailVerifiedAt) };
   }
 }

@@ -32,6 +32,8 @@ process.env.B2_APPLICATION_KEY = '';
 const uploadDir = path.join(os.tmpdir(), `allgrafika-test-uploads-${process.pid}`);
 fs.mkdirSync(uploadDir, { recursive: true });
 process.env.LOCAL_UPLOAD_DIR = uploadDir;
+// Spec 28: the service is closed in production; tests need everyone to sign in (AC-CLS-* set their own list).
+process.env.ACCESS_ALLOWLIST = '*';
 
 // External providers are replaced by fakes in tests – keys only need to be non-empty.
 process.env.GEMINI_API_KEY = 'test-gemini-key';

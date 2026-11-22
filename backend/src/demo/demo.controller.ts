@@ -1,4 +1,6 @@
+import { accessAllowlist } from '../auth/access-allowlist';
 import {
+  GoneException,
   BadRequestException,
   Body,
   Controller,
@@ -42,6 +44,9 @@ export class DemoController {
     @UploadedFile() file: UploadedImageFile | undefined,
     @Req() req: ExpressRequest,
   ) {
+    // Spec 28, AC-CLS-004: no anonymous demo while the service is closed.
+    if (accessAllowlist() !== 'all')
+      throw new GoneException('Demo jest niedostępne – serwis AllGrafika.pl został zamknięty.');
     if (!file) throw new BadRequestException('Nie przesłano zdjęcia');
     const validated = await validateImageBuffer(file.buffer);
     // Spec 04, AC-UPL-019: the demo photo is stored without EXIF/GPS/XMP/IPTC, like account uploads.

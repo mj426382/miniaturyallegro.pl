@@ -40,6 +40,8 @@ Object.assign(process.env, {
   B2_KEY_ID: '',
   B2_APPLICATION_KEY: '',
   LOCAL_UPLOAD_DIR: uploadDir,
+  // Spec 28: open to every test account (production is closed by default).
+  ACCESS_ALLOWLIST: '*',
   GEMINI_API_KEY: 'e2e-fake',
   OPENAI_API_KEY: 'e2e-fake',
   GOOGLE_CLIENT_ID: 'e2e-client-id.apps.googleusercontent.com',
