@@ -8,6 +8,7 @@ import PasswordInput from '../components/PasswordInput'
 import FormAlert from '../components/FormAlert'
 import { googleSignInAvailable } from '../platform/native'
 import { captureReferralFromUrl } from '../utils/referral'
+import { safeReturnTo } from '../utils/returnTo'
 
 export default function Login() {
   const showGoogle = googleSignInAvailable()
@@ -26,8 +27,7 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   /** Spec 03, AC-AUTH-027: back to the page that asked for the login (only app paths, never another site). */
-  const from = (location.state as { from?: unknown } | null)?.from
-  const returnTo = typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') && !from.startsWith('/login') ? from : '/'
+  const returnTo = safeReturnTo((location.state as { from?: unknown } | null)?.from)
 
   const emailError = useMemo(() => {
     if (!touched.email || !email) return ''

@@ -118,6 +118,8 @@ export const INTEGER_SETTINGS = {
   UPLOAD_LIMIT_PER_DAY: { min: 1, max: 10000, default: 200 },
   /** Spec 03: how long the hash of a deleted account's e-mail is kept. */
   ACCOUNT_TOMBSTONE_RETENTION_MONTHS: { min: 1, max: 36, default: 12 },
+  /** Public demo: samples for the whole service in a rolling 24 h window (paid AI calls; 0 = demo off). */
+  DEMO_MAX_PER_DAY: { min: 0, max: 10000, default: 50 },
 } as const;
 
 /**

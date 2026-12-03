@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { hasCsrfHeader, tokenFromCookie } from './session-cookie';
+import { JWT_ALGORITHM } from './jwt-algorithm';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -18,6 +19,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       jwtFromRequest: ExtractJwt.fromExtractors([ExtractJwt.fromAuthHeaderAsBearerToken(), tokenFromCookie]),
       ignoreExpiration: false,
       secretOrKey: configService.get<string>('JWT_SECRET'),
+      // Only the algorithm we sign with – no algorithm confusion (alg=none / RS-HS swaps / other HS variants).
+      algorithms: [JWT_ALGORITHM],
       passReqToCallback: true,
     });
   }

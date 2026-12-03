@@ -17,7 +17,7 @@ import { AUTHOR_XMP, digitalSourceType, hasGpsTag, photoWithMetadata } from './m
 import { landingLegalEntity } from './legal-entity-source';
 import { AuthService } from '../src/auth/auth.service';
 import { SESSION_COOKIE } from '../src/auth/session-cookie';
-import { NotificationsService } from '../src/notifications/notifications.service';
+import { DEFAULT_UNSUBSCRIBE_LEGACY_CUTOVER, NotificationsService } from '../src/notifications/notifications.service';
 import { DemoService, DEMO_POLL_LIMIT_PER_MINUTE } from '../src/demo/demo.service';
 import { HEALTH_LIMIT_PER_MINUTE } from '../src/health/health.controller';
 import { AdminGuard } from '../src/admin/admin.guard';
@@ -242,8 +242,9 @@ describe('security review 2026-10-17 (integration)', () => {
 
     it('[AC-NOT-011] links already in inboxes (JWT_SECRET, before the cut-over) keep working', async () => {
       const user = await consentingUser();
-      // Exactly what the code before 2026-10-18 issued.
-      const legacy = jwt.sign({ sub: user.userId, purpose: 'unsubscribe' }, { expiresIn: '3650d' });
+      // Exactly what the code before 2026-10-18 issued (issued before the cut-over, which is now in the past).
+      const beforeCutover = Math.floor(Date.parse(DEFAULT_UNSUBSCRIBE_LEGACY_CUTOVER) / 1000) - 24 * 60 * 60;
+      const legacy = jwt.sign({ sub: user.userId, purpose: 'unsubscribe', iat: beforeCutover }, { expiresIn: '3650d' });
       await unsubscribe(legacy).expect(200);
       expect(await consent(user.userId)).toBeNull();
 

@@ -80,3 +80,6 @@ frontend/ios/App/App/public/
 
 # Python bytecode (blog bot helpers)
 __pycache__/
+
+# Local-disk uploads (dev/test runs) – user photos never belong in git
+backend/uploads/
