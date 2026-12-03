@@ -20,6 +20,7 @@ import { prepareForAi } from '../images/image-prep';
 import { derivePurposeKey, keyedHash } from '../common/keys';
 import { freeCreditsForNewAccounts } from '../generation/credits.service';
 import { pluralPl, renderEmail } from '../notifications/email-template';
+import { integerSetting } from '../config/env.validation';
 
 /** Hard caps – the demo is a lead magnet, not a free tier. */
 const MAX_PER_IP_PER_DAY = 2;
@@ -49,6 +50,8 @@ export class DemoService implements OnModuleInit, OnModuleDestroy {
   /** Free graphics a new account gets – the demo e-mail promises exactly this many. */
   private readonly freeCredits: number;
   private readonly enabled: boolean;
+  /** Cost guard: per-IP limits alone do not stop a botnet from burning the AI budget. */
+  private readonly maxPerDay: number;
 
   constructor(
     private prisma: PrismaService,
@@ -62,6 +65,7 @@ export class DemoService implements OnModuleInit, OnModuleDestroy {
     this.frontendUrl = (config.get<string>('FRONTEND_URL') || 'http://localhost:5173').replace(/\/$/, '');
     this.freeCredits = freeCreditsForNewAccounts(config.get<string>('FREE_CREDITS_LIMIT'));
     this.enabled = (config.get<string>('DEMO_ENABLED') ?? 'true') !== 'false';
+    this.maxPerDay = integerSetting('DEMO_MAX_PER_DAY', config.get<string>('DEMO_MAX_PER_DAY'));
   }
 
   onModuleInit() {
@@ -112,12 +116,21 @@ export class DemoService implements OnModuleInit, OnModuleDestroy {
     }
 
     const ipHash = this.hashIp(params.ip);
-    const [byIp, byEmail] = await Promise.all([
-      this.prisma.demoRequest.count({ where: { ipHash, createdAt: { gte: new Date(Date.now() - DAY_MS) } } }),
+    const since = new Date(Date.now() - DAY_MS);
+    const [byIp, byEmail, total] = await Promise.all([
+      this.prisma.demoRequest.count({ where: { ipHash, createdAt: { gte: since } } }),
       this.prisma.demoRequest.count({
         where: { OR: [{ emailCanonical: canonicalEmail(params.email) }, { email: params.email }] },
       }),
+      this.prisma.demoRequest.count({ where: { createdAt: { gte: since } } }),
     ]);
+    if (total >= this.maxPerDay) {
+      this.logger.warn(`Demo daily cap reached (${this.maxPerDay}) – refusing new samples`);
+      throw new HttpException(
+        'Darmowe demo jest dziś niedostępne. Załóż konto, aby otrzymać darmowe grafiki na start.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
     if (byEmail >= MAX_PER_EMAIL) {
       throw new ConflictException(
         'Ten adres e-mail skorzystał już z darmowego demo. Załóż konto, aby otrzymać darmowe grafiki na start.',
