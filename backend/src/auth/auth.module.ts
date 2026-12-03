@@ -5,6 +5,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
+import { JWT_ALGORITHM } from './jwt-algorithm';
 import { ReferralsModule } from '../referrals/referrals.module';
 import { AccountTombstoneModule } from '../users/account-tombstone.module';
 
@@ -18,8 +19,10 @@ import { AccountTombstoneModule } from '../users/account-tombstone.module';
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
         signOptions: {
+          algorithm: JWT_ALGORITHM,
           expiresIn: (configService.get<string>('JWT_EXPIRES_IN') || '7d') as JwtSignOptions['expiresIn'],
         },
+        verifyOptions: { algorithms: [JWT_ALGORITHM] },
       }),
       inject: [ConfigService],
     }),
